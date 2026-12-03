@@ -17,11 +17,11 @@ pipeline {
         }
 
         stage('Test') {
-            steps {
-                echo 'Running backend automated tests'
-                sh 'docker run --rm -v "$WORKSPACE/backend:/app" -w /app node:22-alpine npm test'
-            }
-        }
+    steps {
+        echo 'Installing dependencies and running automated tests'
+        sh 'docker run --rm -v "$WORKSPACE/backend:/src:ro" -w /tmp node:22-alpine sh -c "cp -R /src /tmp/backend && cd /tmp/backend && npm ci && npm test"'
+	   }
+	}
 
         stage('Package') {
             steps {
