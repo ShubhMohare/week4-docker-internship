@@ -10,6 +10,21 @@ pipeline {
             }
         }
 
+	stage('Registry Login') {
+    steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'dockerhub-creds',
+            usernameVariable: 'DOCKER_USER',
+            passwordVariable: 'DOCKER_PASS'
+        )]) {
+            sh '''
+                docker logout || true
+                echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+            '''
+        }
+    }
+}
+
         stage('Build') {
             steps {
                 echo 'Building Docker images'
