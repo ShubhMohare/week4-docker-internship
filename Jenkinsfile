@@ -1,33 +1,25 @@
-pipeline {
-    agent any
-
-    stages {
-        stage('Checkout') {
-            steps {
-                echo 'Checking out source code'
-                checkout scm
-            }
-        }
-
-        stage('Build') {
-            steps {
-                echo 'Building frontend and backend Docker images'
-                sh 'docker compose build'
-            }
-        }
-
-        stage('Test') {
+stage('Package') {
     steps {
-        echo 'Installing dependencies and running automated tests'
-        sh 'docker run --rm -v "$WORKSPACE/backend:/src:ro" -w /tmp node:22-alpine sh -c "cp -R /src /tmp/backend && cd /tmp/backend && npm ci && npm test"'
-	   }
-	}
+        echo 'Tagging Docker images'
+        sh '''
+            docker tag docker-week4-backend:1.0 YOUR_DOCKERHUB_USERNAME/week4-backend:1.0
+            docker tag docker-week4-web:1.0 YOUR_DOCKERHUB_USERNAME/week4-web:1.0
+        '''
+    }
+}
 
-        stage('Package') {
-            steps {
-                echo 'Docker images are ready for publishing'
-                sh 'docker images'
-            }
+stage('Push') {
+    steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'dockerhub-creds',
+            usernameVariable: 'DOCKER_USER',
+            passwordVariable: 'DOCKER_PASS'
+        )]) {
+            sh '''
+                echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                docker push YOUR_DOCKERHUB_USERNAME/week4-backend:1.0
+                docker push YOUR_DOCKERHUB_USERNAME/week4-web:1.0
+            '''
         }
     }
 }
